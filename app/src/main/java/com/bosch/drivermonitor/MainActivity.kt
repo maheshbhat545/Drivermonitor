@@ -8,7 +8,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.app.Activity
 import android.animation.ObjectAnimator
-import android.widget.ProgressBar // 🔹 ADDED
+import android.widget.ProgressBar
+import android.widget.*
+import android.widget.ImageView
 
 class MainActivity : Activity() {
 
@@ -48,6 +50,20 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.WHITE)
         }
 
+        // Logo
+        val logoView = ImageView(this).apply {
+            setImageResource(R.drawable.bosch_logo)
+            layoutParams = LinearLayout.LayoutParams(
+                500, // width in pixels
+                200  // height in pixels
+            ).apply {
+                gravity = Gravity.CENTER
+                setMargins(0, 0, 0, 40) // spacing below logo
+            }
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }
+        mainLayout.addView(logoView)
+
         // Connection Status
         connectionStatus = TextView(this).apply {
             text = "Connecting..."
@@ -70,8 +86,8 @@ class MainActivity : Activity() {
         // Prediction Value
         predictionText = TextView(this).apply {
             text = "Waiting for data..."
-            textSize = 32f
-            setTextColor(Color.parseColor("#4CAF50"))
+            textSize = 20f
+//            setTextColor(Color.parseColor("#4CAF50"))
             setTypeface(null, android.graphics.Typeface.BOLD)
             gravity = Gravity.CENTER
             setPadding(0, 10, 0, 40)
