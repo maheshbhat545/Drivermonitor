@@ -72,7 +72,7 @@ class MainActivity : Activity() {
         }
         mainLayout.addView(logoView)
 
-        // Connection Status
+        // Connection Status 
         connectionStatus = TextView(this).apply {
             text = "Connecting..."
             textSize = 18f
