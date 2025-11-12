@@ -11,6 +11,8 @@ import android.animation.ObjectAnimator
 import android.widget.ProgressBar
 import android.widget.*
 import android.widget.ImageView
+import android.app.AlertDialog
+import android.content.Context
 
 class MainActivity : Activity() {
 
@@ -20,10 +22,11 @@ class MainActivity : Activity() {
     private lateinit var confidenceText: TextView
     private lateinit var reconnectButton: Button
     private lateinit var confidenceProgress: ProgressBar
+    private lateinit var settingsButton: ImageView
 
     // Socket Manager
     private lateinit var socketManager: SocketManager
-    private val JETSON_URL = "http://192.168.208.124:3003"
+    private val DEFAULT_URL = "http://192.168.208.124:3003"
 
     // Classification labels
     private val classifications = arrayOf("Safe", "Texting", "Call", "Distracted", "Drinking")
@@ -42,24 +45,29 @@ class MainActivity : Activity() {
     }
 
     private fun createUI() {
+        // ScrollView wrapper
+        val scrollView = ScrollView(this).apply {
+            setBackgroundColor(Color.WHITE)
+            isFillViewport = true // Ensures content fills viewport if smaller than screen
+        }
+
         // Main container
         val mainLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(50, 50, 50, 50)
+            setPadding(30, 30, 30, 30)
             gravity = Gravity.CENTER_HORIZONTAL
-            setBackgroundColor(Color.WHITE)
         }
 
         // Logo
         val logoView = ImageView(this).apply {
             setImageResource(R.drawable.bosch_logo)
             layoutParams = LinearLayout.LayoutParams(
-                500, // width in pixels
-                200  // height in pixels
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                120
             ).apply {
-                gravity = Gravity.CENTER
-                setMargins(0, 0, 0, 40) // spacing below logo
+                setMargins(0, 0, 0, 15)
             }
+            adjustViewBounds = true
             scaleType = ImageView.ScaleType.FIT_CENTER
         }
         mainLayout.addView(logoView)
@@ -70,7 +78,7 @@ class MainActivity : Activity() {
             textSize = 18f
             setTextColor(Color.parseColor("#FF9800"))
             gravity = Gravity.CENTER
-            setPadding(0, 20, 0, 40)
+            setPadding(0, 5, 0, 5)
         }
         mainLayout.addView(connectionStatus)
 
@@ -87,7 +95,6 @@ class MainActivity : Activity() {
         predictionText = TextView(this).apply {
             text = "Waiting for data..."
             textSize = 20f
-//            setTextColor(Color.parseColor("#4CAF50"))
             setTypeface(null, android.graphics.Typeface.BOLD)
             gravity = Gravity.CENTER
             setPadding(0, 10, 0, 40)
@@ -103,7 +110,7 @@ class MainActivity : Activity() {
         }
         mainLayout.addView(confidenceLabel)
 
-        // s Confidence Progress Bar
+        // Confidence Progress Bar
         confidenceProgress = ProgressBar(
             this,
             null,
@@ -128,7 +135,7 @@ class MainActivity : Activity() {
         // Confidence Value
         confidenceText = TextView(this).apply {
             text = "----%"
-            textSize = 32f
+            textSize = 20f
             setTextColor(Color.parseColor("#2196F3"))
             setTypeface(null, android.graphics.Typeface.BOLD)
             gravity = Gravity.CENTER
@@ -147,12 +154,30 @@ class MainActivity : Activity() {
         }
         mainLayout.addView(reconnectButton)
 
-        // Set the main layout as content view
-        setContentView(mainLayout)
+        // Settings icon
+        settingsButton = ImageView(this).apply {
+            setImageResource(android.R.drawable.ic_menu_preferences)
+            layoutParams = LinearLayout.LayoutParams(120, 120).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                setMargins(0, 40, 0, 0)
+            }
+            setPadding(20, 20, 20, 20)
+            setOnClickListener {
+                showSettingsDialog()
+            }
+        }
+        mainLayout.addView(settingsButton)
+
+        // Add main layout to scroll view
+        scrollView.addView(mainLayout)
+
+        // Set the scroll view as content view
+        setContentView(scrollView)
     }
 
     private fun setupSocketManager() {
-        socketManager = SocketManager(JETSON_URL)
+        val jetsonUrl = getSavedUrl()
+        socketManager = SocketManager(jetsonUrl)
 
         socketManager.onConnected = {
             runOnUiThread {
@@ -182,7 +207,6 @@ class MainActivity : Activity() {
         }
     }
 
-
     private fun updatePrediction(prediction: Int, confidence: Double) {
         val classificationName = classifications.getOrNull(prediction) ?: "Unknown"
 
@@ -211,10 +235,49 @@ class MainActivity : Activity() {
         )
     }
 
-
     private fun updateConnectionStatus(status: String, colorHex: String) {
         connectionStatus.text = status
         connectionStatus.setTextColor(Color.parseColor(colorHex))
+    }
+
+    // Settings dialog to change IP
+    private fun showSettingsDialog() {
+        val currentUrl = getSavedUrl()
+        val input = EditText(this).apply {
+            setText(currentUrl)
+            hint = "Enter Jetson Server URL"
+            setPadding(20, 20, 20, 20)
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("Server Settings")
+            .setMessage("Change Jetson socket server URL")
+            .setView(input)
+            .setPositiveButton("Save") { _, _ ->
+                val newUrl = input.text.toString().trim()
+                if (newUrl.isNotEmpty()) {
+                    saveUrl(newUrl)
+                    socketManager.disconnect()
+                    socketManager = SocketManager(newUrl)
+                    setupSocketManager()
+                    socketManager.connect()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    // Save and retrieve URL from SharedPreferences
+    private fun saveUrl(url: String) {
+        getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+            .edit()
+            .putString("jetson_url", url)
+            .apply()
+    }
+
+    private fun getSavedUrl(): String {
+        return getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+            .getString("jetson_url", DEFAULT_URL) ?: DEFAULT_URL
     }
 
     override fun onDestroy() {
