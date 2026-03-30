@@ -54,18 +54,20 @@ class MainActivity : Activity() {
         // Main container
         val mainLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(30, 30, 30, 30)
+            setPadding(30, 10, 30, 10)
             gravity = Gravity.CENTER_HORIZONTAL
         }
 
         // Logo
+        val logoHeight = (80 * resources.displayMetrics.density).toInt()
+
         val logoView = ImageView(this).apply {
             setImageResource(R.drawable.bosch_logo)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                120
+                logoHeight // use DP-scaled height
             ).apply {
-                setMargins(0, 0, 0, 15)
+                setMargins(0, 0, 0, 0)
             }
             adjustViewBounds = true
             scaleType = ImageView.ScaleType.FIT_CENTER
@@ -167,6 +169,16 @@ class MainActivity : Activity() {
             }
         }
         mainLayout.addView(settingsButton)
+
+        val gradientDrawable = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(
+                android.graphics.Color.parseColor("#FFFFFF"), // top - white
+                android.graphics.Color.parseColor("#F6F7F9")  // bottom - light grayish tint
+            )
+        )
+        gradientDrawable.cornerRadius = 0f
+        mainLayout.background = gradientDrawable
 
         // Add main layout to scroll view
         scrollView.addView(mainLayout)
